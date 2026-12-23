@@ -47,5 +47,8 @@ npx --yes hyperframes@0.10.31 render -q draft -o video.mp4
 
 No incluye voces, música ni efectos: usa los tuyos o unos con licencia para publicarse.
 
+## Autor
+Creada por [@Elrorro334](https://github.com/Elrorro334), con ayuda de Claude Code.
+
 ## Créditos
-Creada con Claude Code. Usa [Three.js](https://threejs.org), [GSAP](https://gsap.com) y HyperFrames, cada uno con su propia licencia.
+Usa [Three.js](https://threejs.org), [GSAP](https://gsap.com) y HyperFrames, cada uno con su propia licencia.
