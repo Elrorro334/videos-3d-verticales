@@ -1,0 +1,8 @@
+[
+  { "id": "gancho", "texto": "Este árbol cabía en tu mano.", "pausa": 0.1 },
+  { "id": "semilla", "texto": "Todo empezó con una semilla.", "pausa": 0.25 },
+  { "id": "agua", "texto": "Recibió agua, y despertó.", "pausa": 0.2 },
+  { "id": "crece", "texto": "Luego usó luz y aire para crecer...", "pausa": 0.2 },
+  { "id": "revela", "texto": "¡Hasta volverse gigante!", "pausa": 0.15 },
+  { "id": "cierre", "texto": "¿Qué vas a sembrar tú?", "pausa": 0.3 }
+]

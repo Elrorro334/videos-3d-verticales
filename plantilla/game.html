@@ -1,0 +1,126 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #000; font-family: "Montserrat", sans-serif; color: #fff; overflow: hidden; }
+    #g-cv { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    #g-flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+    .g-c { position: absolute; left: 120px; width: 768px; text-align: center; font-weight: 900; font-size: 92px; line-height: 1.02; color: #fff; -webkit-text-stroke: 16px #000; paint-order: stroke fill; text-shadow: 0 8px 0 rgba(0,0,0,.35); opacity: 0; letter-spacing: -1px; }
+  </style>
+  <div id="root" data-composition-id="game" data-width="1080" data-height="1920">
+    <canvas id="g-cv" width="1080" height="1920" data-layout-allow-overflow></canvas>
+    <div id="g-flash" data-layout-ignore></div>
+    <div id="g-caps"></div>
+  </div>
+  <script>
+    (function () {
+      const DUR = /*DUR*/, L = /*LINEAS*/, FRASES = /*FRASES*/;
+      document.fonts.load("900 80px Montserrat").then(construir);
+      function construir() {
+        const T = THREE, W = 1080, H = 1920, E = {}, TAU = Math.PI * 2, tl = gsap.timeline({ paused: true });
+
+        // ===== matemáticas: todo es función del tiempo =====
+        const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, suave = (k) => k * k * (3 - 2 * k);
+        const prog = (t, a, b) => clamp((t - a) / (b - a), 0, 1), P = (t, a, b) => suave(prog(t, a, b));
+        const rebote = (k) => k <= 0 ? 0 : 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2), pop = (t, a) => rebote(prog(t, a, a + 0.3));
+        const hop = (t, f, a) => Math.abs(Math.sin(t * f)) * a;
+        const at = (id, f) => { const w = L[id].w; return w[Math.round((f || 0) * (w.length - 1))]; };
+        const ver = (g, k) => { g.visible = k > 0.002; g.scale.setScalar(Math.max(0.001, k)); };
+        const azar = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
+        // ===== escena y luces =====
+        const renderer = new T.WebGLRenderer({ canvas: document.getElementById("g-cv"), antialias: false, preserveDrawingBuffer: true });
+        renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.outputColorSpace = T.SRGBColorSpace;
+        const scene = new T.Scene(), cam = new T.PerspectiveCamera(45, W / H, 0.1, 200);
+        scene.add(new T.HemisphereLight("#e6ebff", "#4a3a2a", 1.15));
+        const sol3 = new T.DirectionalLight("#fff4e0", 1.9); sol3.castShadow = true; sol3.shadow.mapSize.set(2048, 2048);
+        Object.assign(sol3.shadow.camera, { left: -16, right: 16, top: 18, bottom: -12, near: 1, far: 60 }); scene.add(sol3, sol3.target);
+
+        // ===== piezas =====
+        const mats = {}, mat = (c) => typeof c !== "string" ? c : mats[c] || (mats[c] = new T.MeshStandardMaterial({ color: c, roughness: 0.75 }));
+        const brillo = (c) => new T.MeshBasicMaterial({ color: c });
+        const lienzo = (w, h, dibuja) => { const c = document.createElement("canvas"); c.width = w; c.height = h; dibuja(c.getContext("2d"), w, h); const x = new T.CanvasTexture(c); x.colorSpace = T.SRGBColorSpace; x.anisotropy = 4; return x; };
+        const pon = (geo, c, x, y, z, p) => { const m = new T.Mesh(geo, mat(c)); m.position.set(x || 0, y || 0, z || 0); m.castShadow = m.receiveShadow = true; (p || scene).add(m); return m; };
+        const G = (x, y, z, p) => { const g = new T.Group(); g.position.set(x, y, z); (p || scene).add(g); return g; };
+        const B = (w, h, d, c, x, y, z, p) => pon(new T.BoxGeometry(w, h, d), c, x, y, z, p);
+        const C = (a, b, h, c, x, y, z, p) => pon(new T.CylinderGeometry(a, b, h, 28), c, x, y, z, p);
+        const K = (r, h, c, x, y, z, p) => pon(new T.ConeGeometry(r, h, 7), c, x, y, z, p);
+        const R = (r, g, c, x, y, z, p) => pon(new T.TorusGeometry(r, g, 12, 44), c, x, y, z, p);
+        const S = (r, c, x, y, z, p, sx, sy, sz) => { const m = pon(new T.SphereGeometry(r, 26, 18), c, x, y, z, p); m.scale.set(sx || 1, sy || 1, sz || 1); return m; };
+        const LET = (s, w, h, fondo, tinta, x, y, z, p) => pon(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: lienzo(Math.round(w * 160), Math.round(h * 160), (g, a, b) => {
+          g.fillStyle = fondo; g.fillRect(0, 0, a, b); g.fillStyle = tinta; g.textAlign = "center"; g.textBaseline = "middle"; let f = b * 0.62; g.font = "900 " + f + "px Montserrat";
+          const m = g.measureText(s).width; if (m > a * 0.88) { f *= a * 0.88 / m; g.font = "900 " + f + "px Montserrat"; } g.fillText(s, a / 2, b / 2 + f * 0.04); }) }), x, y, z, p);
+
+        // ===== personaje de cubos =====
+        const cara = (tipo, piel) => new T.MeshStandardMaterial({ roughness: 0.8, map: lienzo(256, 256, (g) => {
+          g.fillStyle = piel; g.fillRect(0, 0, 256, 256); const so = tipo === "sorpresa", alto = so ? 62 : 46;
+          [66, 146].forEach(x => { g.fillStyle = "#fff"; g.fillRect(x, 124 - alto / 2, 44, alto); g.fillStyle = "#1b1b1f"; g.fillRect(x + 12, 128 - alto / 4, 20, alto / 2); });
+          g.strokeStyle = g.fillStyle = "#5b2310"; g.lineWidth = 12; g.lineCap = "round"; g.beginPath();
+          if (so) { g.ellipse(128, 202, 20, 25, 0, 0, TAU); g.fill(); } else { if (tipo === "feliz") g.arc(128, 172, 36, 0.2, Math.PI - 0.2); else if (tipo === "triste") g.arc(128, 224, 32, Math.PI + 0.3, -0.3); else { g.moveTo(102, 196); g.lineTo(154, 196); } g.stroke(); } }) });
+        function monito(o) {
+          const piel = o.piel || "#e0a678", raiz = G(0, 0, 0, o.padre), cadera = G(0, 2, 0, raiz), ex = (x, y, c, mano) => { const g = G(x, y, 0, cadera); B(0.95, 2, 1, c, 0, mano ? -0.85 : -1, 0, g); if (mano) B(0.97, 0.5, 1.02, piel, 0, -1.62, 0, g); return g; };
+          const piernaI = ex(-0.5, 0, o.pantalon || "#1f2937"), piernaD = ex(0.5, 0, o.pantalon || "#1f2937"), brazoI = ex(-1.5, 1.85, o.camisa, 1), brazoD = ex(1.5, 1.85, o.camisa, 1);
+          B(2, 2, 1, o.camisa, 0, 1, 0, cadera); if (o.delantal) B(1.6, 2.3, 0.08, o.delantal, 0, 0.7, 0.54, cadera);
+          const cabeza = G(0, 2.1, 0, cadera), caras = {}; ["normal", "feliz", "sorpresa", "triste"].forEach(k => { caras[k] = cara(k, piel); });
+          const cubo = B(1.3, 1.3, 1.3, piel, 0, 0.65, 0, cabeza), lisa = cubo.material; cubo.material = [lisa, lisa, lisa, lisa, caras.normal, lisa];
+          if (o.pelo) { B(1.4, 0.35, 1.4, o.pelo, 0, 1.32, 0, cabeza); B(1.4, 0.8, 0.25, o.pelo, 0, 0.95, -0.6, cabeza); }
+          if (o.gorro) { B(1.42, 0.4, 1.42, o.gorro, 0, 1.4, 0, cabeza); B(1.3, 0.12, 0.7, o.gorro, 0, 1.25, 0.95, cabeza); }
+          return { raiz, cadera, piernaI, piernaD, brazoI, brazoD, cabeza, cubo, caras };
+        }
+        function posar(m, p) {
+          const w = p.camina || 0, f = p.fase || 0, s = Math.sin(f) * 0.7 * w;
+          m.raiz.position.set(p.x || 0, p.y || 0, p.z || 0); m.raiz.rotation.y = p.ry || 0; m.cadera.position.y = 2 + Math.abs(Math.cos(f)) * 0.15 * w + (p.salto || 0);
+          m.piernaI.rotation.x = s; m.piernaD.rotation.x = -s; m.brazoI.rotation.set(-s, 0, p.brazoI || 0); m.brazoD.rotation.set(s, 0, p.brazoD || 0);
+          m.cabeza.rotation.set(0, p.giro || 0, p.ladea || 0); m.cubo.material[4] = m.caras[p.cara || "normal"];
+        }
+
+        // ===== escena del video =====
+/*ESCENA*/
+        const ci = E.cielo || ["#38a8f0", "#d8f3ff"];
+        scene.background = lienzo(16, 512, (g) => { const q = g.createLinearGradient(0, 0, 0, 512); q.addColorStop(0, ci[0]); q.addColorStop(0.75, ci[1]); g.fillStyle = q; g.fillRect(0, 0, 16, 512); });
+        scene.fog = new T.Fog(ci[1], 34, 95);
+        const suelo = pon(new T.PlaneGeometry(400, 200), E.piso || "#65a30d", 0, 0, 0); suelo.rotation.x = -Math.PI / 2; suelo.castShadow = false;
+
+        // ===== posproceso: grano y viñeta =====
+        const rt = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, samples: 4 }), U = { tx: { value: rt.texture }, s: { value: 0 } };
+        const pq = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: U, depthTest: false, depthWrite: false,
+          vertexShader: "varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }",
+          fragmentShader: ["varying vec2 v; uniform sampler2D tx; uniform float s;", "float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + s) * 43758.5453); }",
+            "void main(){ vec3 c = texture2D(tx, v).rgb; c += (h(floor(v * vec2(540., 960.))) - .5) * .02; c *= 1. - .3 * smoothstep(.38, .85, distance(v, vec2(.5, .52)));",
+            "gl_FragColor = vec4(max(c, 0.), 1.);", "#include <colorspace_fragment>", "}"].join("\n") }));
+        pq.frustumCulled = false; const post = new T.Scene(); post.add(pq);
+
+        // ===== cámara =====
+        const Q = E.camara;
+        function camara(t) {
+          let i = 0; while (i < Q.length - 1 && Q[i + 1][0] <= t) i++;
+          const a = Q[i], b = Q[Math.min(i + 1, Q.length - 1)], k = a === b || b[7] ? 0 : P(t, a[0], b[0]), m = (n) => lerp(a[n], b[n], k);
+          let g = 0; (E.golpes || []).forEach(([s, f]) => { if (t >= s) g += f * Math.exp(-(t - s) * 7); });
+          cam.position.set(m(1) + Math.sin(t * 71) * g, m(2) + Math.cos(t * 83) * g, m(3)); cam.lookAt(m(4), m(5), m(6));
+          sol3.position.set(m(4) + 7, 17, 14); sol3.target.position.set(m(4), 2, -3);
+        }
+        function dibuja(t) {
+          E.anima(t); camara(t); U.s.value = (Math.floor(t * 12) * 0.37) % 6.2;
+          renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(post, cam);
+        }
+
+        // ===== subtítulos =====
+        const grupos = [], limpia = (w) => w.toLowerCase().replace(/^[¿¡"(]+|[?!,.:;…")]+$/g, "");
+        FRASES.forEach(ws => { let g = [], n = 0; ws.forEach((x, i) => { g.push(x); n += x[0].length + 1; const s = ws[i + 1]; if (!s || n + s[0].length > 14 || g.length >= 3 || /[,.?!;:…]$/.test(x[0])) { grupos.push(g); g = []; n = 0; } }); });
+        const caja = document.getElementById("g-caps");
+        grupos.forEach((g, i) => {
+          const el = document.createElement("div"), t0 = i ? Math.max(0, g[0][1] - 0.04) : 0, sig = grupos[i + 1] ? grupos[i + 1][0][1] - 0.04 : DUR, t1 = Math.min(sig, g[g.length - 1][1] + 0.85), largo = Math.max(...g.map(x => x[0].length));
+          el.className = "g-c"; el.id = "g-c" + i; el.style.top = (E.subtitulos || 460) + "px"; if (largo > 12) el.style.fontSize = Math.round(92 * 12.4 / largo) + "px"; else if (g.length === 1 && largo < 11) el.style.fontSize = "124px";
+          g.forEach((x, n) => { const s = document.createElement("span"); s.textContent = x[0]; const c = (E.resalta || {})[limpia(x[0])]; if (c) s.style.color = c; if (n) el.append(" "); el.append(s); });
+          caja.appendChild(el);
+          if (i) tl.fromTo(el, { opacity: 0, scale: 1.4, rotation: i % 2 ? 3 : -3 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.13, ease: "back.out(2.5)" }, t0); else tl.set(el, { opacity: 1 }, 0);
+          if (t1 < DUR - 0.05) tl.set(el, { opacity: 0 }, t1);
+        });
+        (E.destellos || []).forEach(s => { s = Math.max(0, s); tl.fromTo("#g-flash", { opacity: 0 }, { opacity: 0.9, duration: 0.08, immediateRender: false }, s).to("#g-flash", { opacity: 0, duration: 0.25 }, s + 0.1); });
+
+        // GSAP mueve t; cada cambio de t dibuja un cuadro
+        let tt = 0; const reloj = {}; Object.defineProperty(reloj, "t", { get: () => tt, set: (v) => { tt = v; dibuja(v); } });
+        tl.to(reloj, { t: DUR, duration: DUR, ease: "none" }, 0); dibuja(0);
+        window.__timelines = window.__timelines || {}; window.__timelines["game"] = tl;
+      }
+    })();
+  </script>
+</template>

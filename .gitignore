@@ -1,0 +1,8 @@
+proyecto/
+voz/
+sfx/
+*.mp3
+*.wav
+*.mp4
+.hyperframes/
+__pycache__/
