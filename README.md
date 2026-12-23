@@ -52,3 +52,6 @@ Creada por [@Elrorro334](https://github.com/Elrorro334), con ayuda de Claude Cod
 
 ## Créditos
 Usa [Three.js](https://threejs.org), [GSAP](https://gsap.com) y HyperFrames, cada uno con su propia licencia.
+
+## Licencia
+[MIT](LICENSE). Puedes usarla y modificarla si conservas el aviso de autoría.

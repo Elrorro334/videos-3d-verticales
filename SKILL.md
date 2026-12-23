@@ -1,6 +1,7 @@
 ---
 name: videos-3d-verticales
 description: Crea videos verticales 9:16 (TikTok, Reels, Shorts) animados en 3D con código, con personajes de cubos, cámara por fotogramas clave, subtítulos grandes sincronizados palabra por palabra, efectos y música. Usa Three.js + GSAP y renderiza a MP4 con HyperFrames. Úsala cuando pidan un video corto animado, un explicativo en 3D, un dato curioso animado, "monitos" 3D o convertir un guion en video. Also for vertical 3D explainer videos and blocky-character shorts made from code.
+license: MIT
 metadata:
   author: Elrorro334
 ---
