@@ -26,7 +26,7 @@ La voz manda: primero se fija el guion y la voz, de ahí salen los tiempos de ca
    ```
    `texto` es lo que sale en pantalla. `voz` (opcional) es cómo se pronuncia, para siglas y marcas. `silabas` (opcional) corrige palabras que se dicen más largas de lo que se escriben: `{ "ADN": 3 }`.
 2. **Voz.** Guarda un WAV PCM de 16 bits por frase en `voz/<id>.wav` (grabación propia o cualquier TTS). Usa la voz de otra persona solo con su permiso. Sin audio, el armado estima los tiempos y sirve como borrador mudo.
-3. **Escena.** Copia `ejemplo/escena.js` y cámbiala por una idea visual propia. Lee [references/animacion.md](references/animacion.md) antes de escribirla.
+3. **Escena.** Copia `ejemplo/escena.js` y cámbiala por una idea visual propia. Lee [references/animacion.md](references/animacion.md) antes de escribirla. Si piden gráficos avanzados o mejor animación, lee también [references/estilo-cine.md](references/estilo-cine.md).
 4. **Armar.** `python SKILL/scripts/armar.py <carpeta>` crea `<carpeta>/proyecto`.
 5. **Probar en seco.** `node SKILL/scripts/prueba-seca.cjs <carpeta>/proyecto` recorre todo el video sin dibujar y encuentra errores y posiciones `NaN` en segundos.
 6. **Mirar cuadros.** Desde `<carpeta>/proyecto`: `npx --yes hyperframes@0.10.31 snapshot --at 0.5,2,4`. Elige un instante por frase, más el momento de la sorpresa. Abre las imágenes y corrige lo que se vea mal.
@@ -39,6 +39,8 @@ No renderices hasta haber mirado los cuadros: el render es el paso más lento. S
 - **Todo depende de `t`.** Sin `Math.random()`, `Date.now()`, `setTimeout` ni valores acumulados entre cuadros. Para el azar usa `azar(semilla)`. El cuadro 300 debe salir igual aunque no se haya dibujado el 299.
 - **Nada de segundos escritos a mano.** Usa `L.id.a`, `L.id.z` y `at("id", 0.5)`; si cambia la voz, la animación se acomoda sola.
 - **Zona segura.** Lo importante va entre x 120–888 y y 288–1248 (de 1080×1920); abajo, hasta x 780. Lo demás lo tapan los botones de las apps.
+- **Un solo estilo.** Fondo, personajes, objetos y letreros comparten nivel de detalle, materiales y luz. No mezcles un paisaje realista con objetos planos.
+- **Monitos cuadrados y vivos.** Se quedan de bloques; la vida viene de ojos, cejas, boca que habla, codos y rebote.
 - **Volumen siempre.** Luz con sombras, objetos con grosor y cámara en movimiento. Un plano con textura sirve para letreros, no como escena.
 - **Una idea visual propia por video.** Cambia escenario, objeto central y sorpresa; no recicles el mismo truco.
 
@@ -55,3 +57,4 @@ No renderices hasta haber mirado los cuadros: el render es el paso más lento. S
 - `scripts/armar.py`: mide la voz, reparte los tiempos y arma el proyecto.
 - `scripts/prueba-seca.cjs`: prueba rápida sin dibujar.
 - `ejemplo/`: guion y escena completos.
+- `references/estilo-cine.md`: las 8 capas del estilo cine, cómo unificar el cuadro y cómo dar vida a los monitos.
